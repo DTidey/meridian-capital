@@ -34,6 +34,9 @@ Release policy:
   without editing `config.yaml` (packet `12-llm-provider-env`).
 
 ### Changed
+- Commit messages and PR titles follow Conventional Commits 1.0.0, as `AGENTS.md` states. The
+  new `PR Title Check` workflow checks PR titles and skips Dependabot PRs (packet
+  `70-conventional-commits`).
 - Market holidays (packet `68-holiday-skip`): `run_all.py` checks the score date before
   Layer 1 (weekends locally, weekdays against Alpaca's trading calendar) and on a closed day
   prints `Market closed on <date> (<reason>): skipping the nightly run` and exits 0 instead of
