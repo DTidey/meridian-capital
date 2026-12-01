@@ -7,8 +7,12 @@
   does for `actions/checkout@v7`.
 - **`reopened` added to the triggers.** fonrex has only opened, edited and synchronize. A
   reopened PR then gets a fresh check.
-- **Least privilege.** `pull_request_target` gets a write token by default and runs in the
-  base-branch context. Top-level `permissions: pull-requests: read`, no checkout step and no
+- **`pull_request`, not `pull_request_target`.** fonrex uses `pull_request_target`. From
+  2026-12-02 GitHub blocks it by default in public repositories unless an Actions policy allows
+  it. The check only reads the title, so it needs no base-branch write token, and
+  `pull_request` also runs on the PR that adds the workflow. Trade-off: a PR can edit the
+  workflow and so its own check; acceptable for a format check.
+- **Least privilege.** Top-level `permissions: pull-requests: read`, no checkout step and no
   `run:` step, so the untrusted title never reaches a shell and PR code never runs.
 - **Dependabot skip by job `if`.** Dependabot titles here are `build(deps): Bump x ...`: the
   prefix is valid, but the subject starts with uppercase `Bump`. The `if` keeps
@@ -22,7 +26,7 @@
   the requested rule.
 - **The 72-character limit is not checked in CI.** None of the 13 inputs of v6.1.4 limits the
   header length. The limit is a written rule in `AGENTS.md` only.
-- **First live run after merge.** `pull_request_target` reads the workflow from the base branch,
-  so this PR does not check its own title.
+- **First live run on this PR.** `pull_request` reads the workflow from the PR head, so this
+  PR checks its own title.
 - **PyYAML `on` key.** YAML 1.1 reads bare `on` as `True`. The tests look up both keys rather
   than quote `on` in the workflow, to match the other workflows.

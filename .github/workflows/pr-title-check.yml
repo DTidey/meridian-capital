@@ -1,15 +1,14 @@
 name: "PR Title Check"
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
       - reopened
 
-# pull_request_target runs with the base-branch token: keep it read-only and never
-# check out or run PR code in this workflow.
+# The check only reads the PR title: keep the token read-only and never check out PR code.
 permissions:
   pull-requests: read
 

@@ -43,6 +43,8 @@ Path: `docs/test-plans/70-conventional-commits.md`
 ## Notes
 - Before the workflow and `AGENTS.md` changes, 13 tests failed (all `TestWorkflow` and
   `TestAgentsMd` tests). The rule tests passed, because they test only Python `re`.
+- `TestWorkflow::test_trigger_types` expects `pull_request`. It failed before the trigger
+  change from `pull_request_target`.
 - The Python rule is a model of the action. The tests do not run the action itself. The real
   check runs on GitHub when the PR opens.
 - `test_rule_uses_workflow_values` reads the types and the subject pattern from the workflow,

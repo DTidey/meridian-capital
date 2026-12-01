@@ -64,8 +64,8 @@ class TestWorkflow:
 
     def test_trigger_types(self):
         triggers = _triggers(_workflow())
-        assert list(triggers) == ["pull_request_target"]
-        assert triggers["pull_request_target"]["types"] == [
+        assert list(triggers) == ["pull_request"]
+        assert triggers["pull_request"]["types"] == [
             "opened",
             "edited",
             "synchronize",

@@ -16,7 +16,7 @@ Adopts Conventional Commits 1.0.0 for commit messages and PR titles, and checks 
   - breaking changes, the optional body, squash merges and the Dependabot exemption
 - `AGENTS.md` `## PR Requirements`: one new line that points to the convention.
 - New workflow `.github/workflows/pr-title-check.yml` (`PR Title Check`):
-  - `pull_request_target` on opened, edited, synchronize and reopened
+  - `pull_request` on opened, edited, synchronize and reopened
   - top-level `permissions: pull-requests: read`, no checkout step
   - skips Dependabot PRs
   - uses `amannn/action-semantic-pull-request@v6` (latest major, v6.1.4)
@@ -40,7 +40,8 @@ The check is not a required status. `## GitHub Enforcement` does not change.
 ## Security Review
 
 - [x] Security considerations reviewed in `docs/specs/70-conventional-commits.md`:
-  - `pull_request_target` token limited to `pull-requests: read`
+  - `pull_request` trigger, not `pull_request_target`, with the token limited to
+    `pull-requests: read`
   - no checkout step, no `run:` step, and the PR title is not put in a script
   - one new third-party action, pinned to the major tag `v6`
 
@@ -51,12 +52,14 @@ The check is not a required status. `## GitHub Enforcement` does not change.
 - `make security`: bandit clean, pip-audit "No known vulnerabilities found"
 - `.github/scripts/validate_pr.py` with this draft as the PR body: "PR validation passed."
 - Before the implementation, 13 of the 39 new tests failed. After it, all 39 pass.
+- Before the trigger change, `test_trigger_types` failed. After it, all 39 pass.
 
 ## Risks and follow-ups
 
-- The tests model the action with Python `re`. The real action runs only on GitHub, so the first
-  PR is the first live run.
+- The tests model the action with Python `re`. The real action runs only on GitHub. This PR is
+  the first live run.
 - The major tag `v6` can move. Dependabot updates GitHub Actions. A commit SHA pin is stricter.
 - `PR Title Check` is not a required status. The owner can add it in the GitHub ruleset.
-- `pull_request_target` uses the workflow file from the base branch. The check runs only after
-  this PR merges to `main`, so this PR does not check its own title.
+- `pull_request` runs the workflow file from the PR, so this PR checks its own title.
+- A PR can change the workflow and so its own check. The check enforces a format. It is not a
+  security control.
