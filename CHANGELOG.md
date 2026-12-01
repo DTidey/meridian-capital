@@ -34,6 +34,10 @@ Release policy:
   without editing `config.yaml` (packet `12-llm-provider-env`).
 
 ### Changed
+- The auto-approve and Dependabot auto-merge workflows run on `pull_request`, not
+  `pull_request_target`, because GitHub blocks `pull_request_target` in public repositories
+  from 2026-12-02. Permissions, conditions and steps do not change (packet
+  `71-pull-request-workflows`).
 - Commit messages and PR titles follow Conventional Commits 1.0.0, as `AGENTS.md` states. The
   new `PR Title Check` workflow checks PR titles and skips Dependabot PRs (packet
   `70-conventional-commits`).

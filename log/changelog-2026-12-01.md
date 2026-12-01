@@ -30,3 +30,31 @@
   PR checks its own title.
 - **PyYAML `on` key.** YAML 1.1 reads bare `on` as `True`. The tests look up both keys rather
   than quote `on` in the workflow, to match the other workflows.
+
+## Packet 71: auto-approve and Dependabot workflows on `pull_request`
+
+- **`pull_request`, not an event policy.** GitHub's own Dependabot auto-approve and
+  auto-merge examples use `pull_request` with a `permissions` key that raises the read-only
+  Dependabot token. An Actions event policy that allows `pull_request_target` for these two
+  files also works, but it needs a settings change by the owner and keeps the pattern GitHub
+  now blocks by default.
+- **Approval still works.** Same-repository `codex/` branches are not forks, so the token gets
+  `pull-requests: write`. The token acts as `github-actions[bot]`, not as the owner, so the
+  "authors cannot approve their own PRs" rule does not apply. The "Allow GitHub Actions to
+  create and approve pull requests" setting is already on.
+- **Trade-off accepted: a PR runs its own copy of the workflow.** Under `pull_request_target`
+  the base-branch file ran. Now a same-repository PR can edit the `if:` conditions. Only
+  write-access users can push such a branch, and the owner is the only one. Fork PRs get a
+  read-only token, so an edited copy in a fork cannot approve or merge.
+- **No checkout, ever.** One comment line in each file says so, and a test fails on any
+  checkout step.
+- **Packet 70 docs left as they are.** They describe `pr-title-check.yml` and its move away from
+  `pull_request_target`, which stays true.
+- **Actor rules.** If the owner later adds actor rules to the workflow execution policies,
+  `dependabot[bot]` must be an allowed actor, or the Dependabot workflow stops.
+- **Filter tests by behavior (Codex review).** The first tests only checked filter text, so a
+  wider allowlist, `every` -> `some` or a lost YAML check passed. The tests now read the
+  `const eligible` expression, map `&&`, `||` and the arrow function to Python, accept only a
+  whitelist of AST nodes, and evaluate it on file lists. JS stand-ins (`startsWith`, `has`,
+  `every`, `some`, `length`) are small Python classes. No Node.js dependency. Unknown JS
+  syntax raises `SyntaxError`, so the check fails closed.

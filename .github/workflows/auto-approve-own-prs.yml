@@ -1,7 +1,8 @@
 name: Auto-approve maintenance PRs
 
+# pull_request runs this file from the PR merge commit: never fetch or run PR code here.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
 
 permissions:
