@@ -34,6 +34,9 @@ Release policy:
   without editing `config.yaml` (packet `12-llm-provider-env`).
 
 ### Changed
+- CI runs again when a user edits a PR description, title or base branch. A changed
+  acceptance-criteria tick list or spec link now updates the `CI / test` result without a new
+  push. The required check name does not change (packet `72-ci-on-pr-edit`).
 - The auto-approve and Dependabot auto-merge workflows run on `pull_request`, not
   `pull_request_target`, because GitHub blocks `pull_request_target` in public repositories
   from 2026-12-02. Permissions, conditions and steps do not change (packet
