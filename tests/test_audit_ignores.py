@@ -82,7 +82,8 @@ class TestPins:
     def test_filelock_at_fixed_version(self):
         # Dev-only today (via virtualenv, cachecontrol, python-discovery); a runtime pin counts too.
         # CVE-2026-144333..144405 are fixed in 4.3.0 (packet 73); the earlier floor was 4.2.1.
-        assert _pin_in((_ROOT / "requirements-dev.txt").read_text(), "filelock")
+        dev_pin = _pin_in((_ROOT / "requirements-dev.txt").read_text(), "filelock")
+        assert dev_pin, "filelock not pinned in requirements-dev.txt"
         for requirements in _REQUIREMENTS:
             pin = _pin_in((_ROOT / requirements).read_text(), "filelock")
             if pin:
@@ -171,4 +172,12 @@ class TestAdversarial:
         (tmp_path / "requirements.txt").write_text("filelock==4.2.4\n")
         monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
         with pytest.raises(AssertionError, match="requirements.txt"):
+            TestPins().test_filelock_at_fixed_version()
+
+    def test_filelock_fixed_runtime_pin_does_not_replace_dev_pin(self, tmp_path, monkeypatch):
+        # A fixed pin in requirements.txt must not satisfy AC1 when the dev pin is missing.
+        (tmp_path / "requirements-dev.txt").write_text("filelock-stubs==4.3.0\n")
+        (tmp_path / "requirements.txt").write_text("filelock==4.3.0\n")
+        monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
+        with pytest.raises(AssertionError, match="filelock not pinned in requirements-dev.txt"):
             TestPins().test_filelock_at_fixed_version()

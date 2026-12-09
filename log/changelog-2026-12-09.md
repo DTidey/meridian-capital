@@ -16,3 +16,8 @@
   virtualenv. The raised test fails against the `main` pins.
 - **Validation in a throwaway venv under `/tmp`.** The shared `.venv` stays untouched because
   other jobs use it. Run `make sync` there after merge.
+- **A parent cap downgrades, it does not fail.** pip-tools can discard the filelock pin and
+  resolve a lower version under a `filelock<4.3.0` cap. `requirements-dev.in` sets no floor. The
+  floor test and `make security` catch the downgrade, so no `.in` floor is added.
+- **Dev pin required.** The floor test asserts the dev pin with a message. A new test checks that
+  a fixed `requirements.txt` pin cannot hide a missing dev pin.
