@@ -5,6 +5,8 @@ Packet 47: filelock pinned at the version that fixes its October 2026 advisories
 Packet 67: soupsieve pinned at the version that fixes its November 2026 advisories.
 
 Packet 69: virtualenv pinned at the version that fixes PYSEC-2026-4402.
+
+Packet 73: filelock pinned at the version that fixes its December 2026 advisories.
 """
 
 from __future__ import annotations
@@ -79,11 +81,13 @@ class TestPins:
 
     def test_filelock_at_fixed_version(self):
         # Dev-only today (via virtualenv, cachecontrol, python-discovery); a runtime pin counts too.
-        assert _pin_in((_ROOT / "requirements-dev.txt").read_text(), "filelock")
+        # CVE-2026-144333..144405 are fixed in 4.3.0 (packet 73); the earlier floor was 4.2.1.
+        dev_pin = _pin_in((_ROOT / "requirements-dev.txt").read_text(), "filelock")
+        assert dev_pin, "filelock not pinned in requirements-dev.txt"
         for requirements in _REQUIREMENTS:
             pin = _pin_in((_ROOT / requirements).read_text(), "filelock")
             if pin:
-                assert _version(pin) >= (4, 2, 1), requirements
+                assert _version(pin) >= (4, 3, 0), requirements
 
     def test_soupsieve_at_fixed_version(self):
         # CVE-2026-126192 is fixed in 2.10 but CVE-2026-126190 only in 4.0; 3.x has neither fix.
@@ -112,6 +116,9 @@ class TestVersionParsing:
         # virtualenv: 21.14.12 is the vulnerable pin; 21.14.9 sorts after it as a string.
         assert _version("21.14.12") < (21, 14, 13) <= _version("21.14.13")
         assert _version("21.14.9") < (21, 14, 13) <= _version("21.15.0")
+        # filelock: 4.2.4 is the vulnerable pin; 4.10.0 sorts before 4.3.0 as a string.
+        assert _version("4.2.4") < _version("4.2.12") < (4, 3, 0) <= _version("4.3.0")
+        assert _version("4.10.0") >= (4, 3, 0)
 
 
 class TestAdversarial:
@@ -150,3 +157,27 @@ class TestAdversarial:
         monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
         with pytest.raises(AssertionError, match="virtualenv not pinned in requirements-dev.txt"):
             TestPins().test_virtualenv_at_fixed_version()
+
+    def test_filelock_lookalike_does_not_count(self):
+        text = "filelock-stubs==4.3.0\nfilelock==4.2.4\n"
+        assert _pin_in(text, "filelock") == "4.2.4"
+
+    def test_filelock_pin_in_via_comment_does_not_count(self):
+        text = "virtualenv==21.14.13\n    #   filelock==4.3.0\nfilelock==4.2.4\n"
+        assert _pin_in(text, "filelock") == "4.2.4"
+
+    def test_filelock_vulnerable_runtime_pin_is_reported(self, tmp_path, monkeypatch):
+        # A fixed dev pin must not hide a vulnerable pin in requirements.txt.
+        (tmp_path / "requirements-dev.txt").write_text("filelock==4.3.0\n")
+        (tmp_path / "requirements.txt").write_text("filelock==4.2.4\n")
+        monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
+        with pytest.raises(AssertionError, match="requirements.txt"):
+            TestPins().test_filelock_at_fixed_version()
+
+    def test_filelock_fixed_runtime_pin_does_not_replace_dev_pin(self, tmp_path, monkeypatch):
+        # A fixed pin in requirements.txt must not satisfy AC1 when the dev pin is missing.
+        (tmp_path / "requirements-dev.txt").write_text("filelock-stubs==4.3.0\n")
+        (tmp_path / "requirements.txt").write_text("filelock==4.3.0\n")
+        monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
+        with pytest.raises(AssertionError, match="filelock not pinned in requirements-dev.txt"):
+            TestPins().test_filelock_at_fixed_version()

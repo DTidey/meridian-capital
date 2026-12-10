@@ -100,6 +100,9 @@ Release policy:
   agent rules (packet `14-merge-10rules-into-agents`).
 
 ### Security
+- filelock 4.2.4 -> 4.3.0 (dev only) clears CVE-2026-144333 to CVE-2026-144405 (30
+  advisories), which failed `make security` on `main` and every PR (packet
+  `73-filelock-cve-repin`).
 - virtualenv 21.14.12 -> 21.14.13 (dev only, via pre-commit) clears PYSEC-2026-4402, which
   failed `make security` on `main` and every PR (packet `69-virtualenv-cve`).
 - soupsieve 2.9 -> 4.0 (via beautifulsoup4) clears CVE-2026-126192 and CVE-2026-126190, which
