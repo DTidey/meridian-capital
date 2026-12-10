@@ -102,7 +102,7 @@ packaging==26.3
     #   matplotlib
     #   plotly
     #   streamlit
-pandas==3.1.1
+pandas==3.1.2
     # via
     #   -r requirements.in
     #   alpaca-py
