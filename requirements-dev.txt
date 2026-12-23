@@ -332,7 +332,7 @@ websockets==16.0
     #   yfinance
 wheel==0.47.0
     # via pip-tools
-yfinance==1.8.0
+yfinance==1.9.0
     # via -r requirements.in
 
 # The following packages are considered to be unsafe in a requirements file:
