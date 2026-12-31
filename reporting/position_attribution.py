@@ -13,6 +13,7 @@ from analysis.db import combined_scores
 from data.db import daily_prices, sp500_universe
 from portfolio.db import portfolio_history
 from reporting.db import position_trades
+from reporting.sectors import sector_label
 
 if TYPE_CHECKING:
     import sqlalchemy.engine
@@ -119,7 +120,7 @@ def _process_ticker(
         direction = row["direction"]
         shares = float(row["shares"])
         price = float(row["price"]) if row["price"] else 0.0
-        sector = sector_map.get(ticker, row.get("sector") or "Unknown")
+        sector = sector_label(sector_map.get(ticker), row.get("sector"))
         entry_score = score_map.get((ticker, date))
         entry_vix = _nearest_vix(vix_map, date)
 
@@ -207,7 +208,7 @@ def _process_ticker(
                 entry_price=lot["entry_price"],
                 exit_price=None,
                 shares=lot["shares"],
-                sector=sector_map.get(ticker, "Unknown"),
+                sector=sector,
                 entry_score=lot.get("entry_score"),
                 entry_vix=lot.get("entry_vix"),
             )

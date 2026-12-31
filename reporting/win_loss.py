@@ -9,6 +9,7 @@ import pandas as pd
 import sqlalchemy as sa
 
 from reporting.db import position_trades
+from reporting.sectors import sector_label
 
 if TYPE_CHECKING:
     import sqlalchemy.engine
@@ -42,7 +43,7 @@ def compute(engine: sqlalchemy.engine.Engine) -> dict:
             "SHORT": _stats(df[df["direction"] == "SHORT"]),
         },
         "by_holding_period": _by_holding_period(df),
-        "by_sector": _by_dimension(df, "sector"),
+        "by_sector": _by_dimension(df.assign(sector=df["sector"].map(sector_label)), "sector"),
         "by_vix_regime": _by_vix_regime(df),
         "by_factor_quintile": _by_factor_quintile(df),
         "streaks": _streaks(df),
