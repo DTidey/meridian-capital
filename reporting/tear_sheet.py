@@ -16,6 +16,7 @@ from execution.costs import slippage_stats
 from factors.db import factor_scores as factor_scores_table
 from portfolio.db import portfolio_positions
 from reporting.db import pnl_attribution, portfolio_nav
+from reporting.sectors import sector_label
 from reporting.turnover import compute as compute_turnover
 
 if TYPE_CHECKING:
@@ -212,6 +213,7 @@ def write(
     # -----------------------------------------------------------------------
     if pos_rows:
         pos_df = pd.DataFrame(pos_rows, columns=["sector", "direction", "weight"])
+        pos_df["sector"] = pos_df["sector"].map(sector_label)
         sectors = pos_df["sector"].unique()
         lines += [
             "## Sector Exposures",

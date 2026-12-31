@@ -184,3 +184,44 @@ def test_open_positions_not_inserted_as_closed(engine):
     goog = df[df["ticker"] == "GOOG"]
     assert goog.iloc[0]["exit_date"] is None
     assert goog.iloc[0]["realized_pnl"] is None
+
+
+def _exit_grp(sector):
+    import pandas as pd
+
+    # Built from row dicts like build_trades, so pandas 3 reads a None sector as NaN
+    return pd.DataFrame(
+        [
+            {"date": "2026-12-28", "direction": "LONG", "shares": 50.0, "price": 100.0},
+            {"date": "2026-12-29", "direction": "LONG", "shares": 20.0, "price": 95.0},
+        ]
+    ).assign(sector=pd.array([sector, sector], dtype="str"))
+
+
+def test_fifo_nan_history_sector_is_unknown(engine):
+    """Packet 74: a ticker removed from the universe with a NULL history sector."""
+    records: list = []
+    _process_ticker("ARE", _exit_grp(None), records, {}, {}, {}, set())
+    closed = [r for r in records if r["exit_date"] is not None]
+    assert len(closed) == 1 and len(records) == 2  # one closed, one open lot
+    assert all(r["sector"] == "Unknown" for r in records)
+
+
+def test_fifo_history_sector_used_when_not_in_universe(engine):
+    records: list = []
+    _process_ticker("MOS", _exit_grp("Materials"), records, {}, {}, {}, set())
+    closed = [r for r in records if r["exit_date"] is not None]
+    open_ = [r for r in records if r["exit_date"] is None]
+    assert len(closed) == 1 and len(open_) == 1
+    assert closed[0]["sector"] == "Materials"  # closed trades fall back to history (as on main)
+    assert open_[0]["sector"] == "Unknown"  # open lots use the universe only (as on main)
+
+
+def test_fifo_universe_none_sector_falls_back_to_history(engine):
+    records: list = []
+    _process_ticker("X", _exit_grp("Energy"), records, {}, {}, {"X": None}, set())
+    closed = [r for r in records if r["exit_date"] is not None]
+    open_ = [r for r in records if r["exit_date"] is None]
+    assert len(closed) == 1 and len(open_) == 1
+    assert closed[0]["sector"] == "Energy"
+    assert open_[0]["sector"] == "Unknown"

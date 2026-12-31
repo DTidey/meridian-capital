@@ -143,3 +143,19 @@ def test_streak_detection():
     assert s["longest_win_streak"] == 2
     assert s["longest_loss_streak"] == 3
     assert "losses" in s["current_streak"]
+
+
+def test_by_sector_groups_missing_as_unknown(engine):
+    """Packet 74: trades with no sector are kept under Unknown, not dropped."""
+    trades = [
+        _make_trade("A", "LONG", 100.0, sector="Energy"),
+        _make_trade("B", "SHORT", -50.0, sector=None),
+        _make_trade("C", "LONG", 25.0, sector=""),
+    ]
+    with engine.begin() as conn:
+        _insert_trades(conn, trades)
+
+    by_sector = compute(engine)["by_sector"]
+    assert set(by_sector) == {"Energy", "Unknown"}
+    assert by_sector["Unknown"]["total_trades"] == 2
+    assert sum(s["total_trades"] for s in by_sector.values()) == 3

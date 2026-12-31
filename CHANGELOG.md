@@ -119,6 +119,11 @@ Release policy:
   virtualenv) to clear pip-audit advisories (packet `10-dependency-security-bumps`).
 
 ### Fixed
+- Layer 7 missing sector (packet `74-tear-sheet-missing-sector`): the tear sheet crashed with
+  `TypeError` when a position had no sector. pandas 3 reads a NULL sector as NaN, and the sector
+  sort cannot compare NaN with text. The tear sheet, the FIFO trade builder and the win/loss
+  `by_sector` slice now put a missing sector under "Unknown". Open lots keep the universe-only
+  sector. Output for books with only string sectors does not change.
 - Pre-trade sector check and Layer 4 sector / position limits (packet
   `66-pretrade-sector-gross`): check 5 summed every sector of the pro-forma book, so one sector
   over 25% (Industrials 26.9% on 2026-11-12) rejected every opening trade in every sector; it
