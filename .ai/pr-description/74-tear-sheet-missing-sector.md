@@ -23,10 +23,18 @@ confirm that the book holds them. GE, IP and NKE have sectors.
 Changes:
 - `reporting/sectors.py` (new): the "Unknown" label and `sector_label`.
 - `reporting/tear_sheet.py`: missing sectors go in one "Unknown" row. Rows sort by label.
-- `reporting/position_attribution.py`: a NaN history sector becomes "Unknown". Before, NaN
-  passed through `or "Unknown"`, because NaN is truthy.
+- `reporting/position_attribution.py`: a missing sector becomes "Unknown". Two rules apply:
+  - Closed trades: the universe sector, else the history sector, else "Unknown". Before, a NaN
+    history sector passed through `or "Unknown"`, because NaN is truthy.
+  - Open lots: the universe sector, else "Unknown". This is the `main` rule.
 - `reporting/win_loss.py`: `by_sector` keeps trades with no sector under "Unknown". Before,
   `groupby` dropped them.
+
+For books where every sector is a non-blank string, the output does not change. A script ran
+the three call sites on `main` and on this branch with 30 random string-sector cases:
+- Tear sheet text: identical in 30 of 30 cases.
+- `_process_ticker` records (96 closed, 39 open): identical in 30 of 30 cases.
+- `win_loss.compute` result: identical in 30 of 30 cases.
 
 ## Acceptance Criteria
 
@@ -34,9 +42,11 @@ Changes:
 - [x] AC2: All positions with a missing sector are in one "Unknown" row with correct weights.
 - [x] AC3: Sector rows sort by label and do not depend on the database row order.
 - [x] AC4: `sector_label` returns the first non-empty string candidate, else "Unknown".
-- [x] AC5: `_process_ticker` gives "Unknown" for a NaN history sector, and keeps a valid
-  history sector when the universe has none.
+- [x] AC5: `_process_ticker` gives closed trades the universe sector, else the history
+  sector, else "Unknown". Open lots get the universe sector, else "Unknown".
 - [x] AC6: `win_loss.compute` keeps trades with a missing sector under "Unknown" in `by_sector`.
+- [x] AC7: With only non-blank string sectors, the tear sheet, FIFO records and win/loss result
+  are the same as on `main`.
 
 ## Security Review
 
@@ -46,12 +56,14 @@ Changes:
 ## Validation
 
 - `make lint`: pass.
-- `make test`: 2009 passed.
+- `make test`: 2011 passed.
 - `make security`: Bandit is clean. pip-audit fails on pillow 13.0.0 (CVE-2026-137940, no fix
   version listed). This PR does not change any requirements file. The advisory also fails on
   the branch base.
 - 8 of the new tests fail on `main`. The 4 tear sheet tests fail with the production
-  `TypeError`.
+  `TypeError`. `tests/test_reporting_sectors.py` fails at import.
+- 2 new tests pass on `main`, because they assert unchanged behavior: open lots outside the
+  universe stay "Unknown", and an empty book writes a sheet with no sector table.
 
 ## Risks and follow-ups
 

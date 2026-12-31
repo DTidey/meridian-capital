@@ -49,7 +49,8 @@ def _tear_sheet(tmp_path, positions):
     with engine.begin() as conn:
         for d, nav in [("2026-12-28", 100_000.0), ("2026-12-29", 101_000.0)]:
             conn.execute(portfolio_nav.insert().values(date=d, nav=nav, drawdown_pct=0.0))
-        conn.execute(portfolio_positions.insert(), positions)
+        if positions:
+            conn.execute(portfolio_positions.insert(), positions)
     out = tmp_path / "tear.md"
     tear_sheet.write(engine, {}, output_path=str(out))
     return out.read_text()
@@ -114,3 +115,21 @@ def test_sector_rows_sorted_independent_of_row_order(tmp_path):
     labels = [r.split("|")[1].strip() for r in first]
     assert labels == ["Energy", "Materials", "Unknown", "Utilities"]
     assert first == second
+
+
+def test_all_null_sectors_single_unknown_row(tmp_path):
+    text = _tear_sheet(
+        tmp_path,
+        [
+            _pos("ARE", "SHORT", -0.02, None),
+            _pos("MOS", "LONG", 0.03, None),
+            _pos("X", "LONG", 0.01, None),
+        ],
+    )
+    assert _sector_rows(text) == ["| Unknown | 4.00% | -2.00% | +2.00% |"]
+
+
+def test_no_positions_writes_sheet_without_sector_table(tmp_path):
+    text = _tear_sheet(tmp_path, [])
+    assert "## Sector Exposures" not in text  # existing code skips the section for an empty book
+    assert "## Turnover" in text

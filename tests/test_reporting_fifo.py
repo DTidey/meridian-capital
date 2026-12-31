@@ -210,11 +210,18 @@ def test_fifo_nan_history_sector_is_unknown(engine):
 def test_fifo_history_sector_used_when_not_in_universe(engine):
     records: list = []
     _process_ticker("MOS", _exit_grp("Materials"), records, {}, {}, {}, set())
-    assert len(records) == 2
-    assert all(r["sector"] == "Materials" for r in records)
+    closed = [r for r in records if r["exit_date"] is not None]
+    open_ = [r for r in records if r["exit_date"] is None]
+    assert len(closed) == 1 and len(open_) == 1
+    assert closed[0]["sector"] == "Materials"  # closed trades fall back to history (as on main)
+    assert open_[0]["sector"] == "Unknown"  # open lots use the universe only (as on main)
 
 
 def test_fifo_universe_none_sector_falls_back_to_history(engine):
     records: list = []
     _process_ticker("X", _exit_grp("Energy"), records, {}, {}, {"X": None}, set())
-    assert all(r["sector"] == "Energy" for r in records)
+    closed = [r for r in records if r["exit_date"] is not None]
+    open_ = [r for r in records if r["exit_date"] is None]
+    assert len(closed) == 1 and len(open_) == 1
+    assert closed[0]["sector"] == "Energy"
+    assert open_[0]["sector"] == "Unknown"

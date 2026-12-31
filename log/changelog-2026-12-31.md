@@ -16,6 +16,13 @@
   and win/loss use it.
 - **NaN is truthy.** `row.get("sector") or "Unknown"` in `position_attribution.py` passed NaN
   through. The helper accepts only non-blank strings.
+- **Two FIFO rules, as on `main`.** Closed trades use the universe sector, else the history
+  sector, else "Unknown". Open lots use the universe sector, else "Unknown". The first version
+  gave open lots the history sector too. A review found that this changed the output for a
+  ticker outside the universe with a string history sector. Round 2 restores the `main` rule.
+- **Equivalence check.** A script ran the tear sheet, `_process_ticker` and `win_loss.compute`
+  on `main` and on the branch with 30 random string-sector cases. All outputs were identical.
+  The same script found the open-lot difference in the round-1 commit.
 - **win/loss grouping.** `groupby` drops NaN keys, so trades with no sector were missing from
   `by_sector`. They now count under "Unknown".
 - **Upstream not changed.** Each upstream fix needs a design choice: keep removed tickers in the

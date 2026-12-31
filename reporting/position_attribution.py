@@ -208,7 +208,7 @@ def _process_ticker(
                 entry_price=lot["entry_price"],
                 exit_price=None,
                 shares=lot["shares"],
-                sector=sector,
+                sector=sector_label(sector_map.get(ticker)),
                 entry_score=lot.get("entry_score"),
                 entry_vix=lot.get("entry_vix"),
             )
